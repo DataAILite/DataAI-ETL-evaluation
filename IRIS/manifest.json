@@ -18,6 +18,18 @@
     "automaticWrites": false,
     "bundledIrisDriver": false
   },
+  "evaluationSmokeTest": {
+    "included": true,
+    "writesOnlyAfterExplicitLaunch": true,
+    "usesFictionalData": true,
+    "bundledDataAiDependencies": true,
+    "externalPrerequisites": [
+      "Java 17",
+      "Apache Spark 3.5.0",
+      "running InterSystems IRIS instance",
+      "customer-supplied InterSystems JDBC driver"
+    ]
+  },
   "marketplace": "InterSystems Open Exchange",
   "artifacts": [
     "LICENSE.md",
@@ -25,6 +37,9 @@
     "mapping/IRIS_OUTPUT_SCHEMA.md",
     "mapping/FUNCTION_OUTPUTS_FOR_IRIS.md",
     "listing/INTERSYSTEMS_OPEN_EXCHANGE_LISTING.md",
-    "ipm/module.xml"
+    "ipm/module.xml",
+    "smoke-test/run-smoke-test.ps1",
+    "smoke-test/setup-evaluation.sql",
+    "smoke-test/verify-results.sql"
   ]
 }

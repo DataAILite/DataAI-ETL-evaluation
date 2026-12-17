@@ -15,7 +15,22 @@ ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = ROOT.parent
 VERSION = "0.1.0-SNAPSHOT"
 JAR_NAME = f"dataai-spark-iris-{VERSION}.jar"
-TEXT_EXTENSIONS = {".cls", ".csv", ".java", ".json", ".md", ".py", ".sql", ".svg", ".xml"}
+SMOKE_JAR_NAME = f"dataai-iris-evaluation-smoke-test-{VERSION}.jar"
+TEXT_EXTENSIONS = {".cls", ".csv", ".java", ".json", ".md", ".ps1", ".py", ".sql", ".svg", ".xml"}
+
+
+def dataai_jars() -> list[tuple[Path, str]]:
+    return [
+        (REPOSITORY / "spark" / "dataai-spark-api" / "target" / f"dataai-spark-api-{VERSION}.jar",
+         f"lib/dataai-spark-api-{VERSION}.jar"),
+        (REPOSITORY / "spark" / "dataai-spark-quality" / "target" / f"dataai-spark-quality-{VERSION}.jar",
+         f"lib/dataai-spark-quality-{VERSION}.jar"),
+        (REPOSITORY / "spark" / "dataai-spark-core" / "target" / f"dataai-spark-core-{VERSION}.jar",
+         f"lib/dataai-spark-core-{VERSION}.jar"),
+        (REPOSITORY / "spark" / "dataai-spark-functions" / "target" / f"dataai-spark-functions-{VERSION}.jar",
+         f"lib/dataai-spark-functions-{VERSION}.jar"),
+        (ROOT / "target" / JAR_NAME, f"lib/{JAR_NAME}"),
+    ]
 
 
 def write_text_crlf(path: Path, value: str) -> None:
@@ -137,29 +152,55 @@ def create_screenshots() -> None:
 def copy_licenses() -> None:
     for name in ("LICENSE.md", "COMMERCIAL_LICENSE_TEMPLATE.md"):
         shutil.copyfile(REPOSITORY / name, ROOT / name)
+    docs = ROOT / "docs"
+    docs.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(REPOSITORY / "docs" / "FUNCTION_CATALOG.md", docs / "FUNCTION_CATALOG.md")
 
 
 def distribution_files() -> list[tuple[Path, str]]:
     result: list[tuple[Path, str]] = []
     for name in ("README.md", "LICENSE.md", "COMMERCIAL_LICENSE_TEMPLATE.md", "THIRD_PARTY_NOTICES.md", "manifest.json"):
         result.append((ROOT / name, name))
-    for directory in ("examples", "mapping", "sample-data", "ipm", "listing", "assets", "screenshots"):
+    for directory in ("docs", "examples", "mapping", "sample-data", "ipm", "listing", "assets", "screenshots"):
         for path in sorted((ROOT / directory).rglob("*")):
             if path.is_file():
                 result.append((path, path.relative_to(ROOT).as_posix()))
-    jar = ROOT / "target" / JAR_NAME
-    if not jar.exists():
-        raise FileNotFoundError(f"Build the Maven reactor before packaging: {jar}")
-    result.append((jar, f"lib/{JAR_NAME}"))
+    for path in sorted((ROOT / "smoke-test").rglob("*")):
+        if path.is_file() and "target" not in path.parts:
+            result.append((path, path.relative_to(ROOT).as_posix()))
+    for jar, archive_name in dataai_jars():
+        if not jar.exists():
+            raise FileNotFoundError(f"Build the Maven reactor before packaging: {jar}")
+        result.append((jar, archive_name))
+    smoke_jar = ROOT / "smoke-test" / "target" / SMOKE_JAR_NAME
+    if not smoke_jar.exists():
+        raise FileNotFoundError(f"Build the Maven reactor before packaging: {smoke_jar}")
+    result.append((smoke_jar, f"smoke-test/{SMOKE_JAR_NAME}"))
     return result
+
+
+def create_package_contents(files: list[tuple[Path, str]]) -> Path:
+    lines = []
+    seen = set()
+    for source, archive_name in sorted(files, key=lambda item: item[1]):
+        if archive_name in seen:
+            raise ValueError(f"Duplicate distribution path: {archive_name}")
+        seen.add(archive_name)
+        lines.append(f"{hashlib.sha256(source.read_bytes()).hexdigest()}  {archive_name}")
+    manifest = ROOT / "PACKAGE_CONTENTS.sha256"
+    write_text_crlf(manifest, "\n".join(lines))
+    return manifest
 
 
 def create_distribution() -> None:
     destination = ROOT / "distribution"
     destination.mkdir(parents=True, exist_ok=True)
     package = destination / "DataAI_ETL_IRIS_Evaluation.zip"
+    files = distribution_files()
+    package_contents = create_package_contents(files)
+    files.append((package_contents, package_contents.name))
     with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for source, archive_name in distribution_files():
+        for source, archive_name in files:
             archive.write(source, archive_name)
 
 
@@ -168,7 +209,7 @@ def checksum_candidates() -> list[Path]:
     for path in ROOT.rglob("*"):
         if not path.is_file() or path.name == "CHECKSUMS.sha256" or "__pycache__" in path.parts:
             continue
-        if "target" in path.parts and path.name != JAR_NAME:
+        if "target" in path.parts and path.name not in {JAR_NAME, SMOKE_JAR_NAME}:
             continue
         candidates.append(path)
     return sorted(candidates, key=lambda item: item.relative_to(ROOT).as_posix())
@@ -180,6 +221,40 @@ def create_checksums() -> None:
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         lines.append(f"{digest}  {path.relative_to(ROOT).as_posix()}")
     write_text_crlf(ROOT / "CHECKSUMS.sha256", "\n".join(lines))
+
+
+def marketplace_files() -> list[tuple[Path, str]]:
+    result = []
+    root_names = (
+        "CHECKSUMS.sha256", "PACKAGE_CONTENTS.sha256", "COMMERCIAL_LICENSE_TEMPLATE.md",
+        "LICENSE.md", "manifest.json", "MARKETPLACE_SUBMISSION.md", "pom.xml", "README.md",
+        "THIRD_PARTY_NOTICES.md",
+    )
+    for name in root_names:
+        result.append((ROOT / name, f"DataAIETLIRIS/{name}"))
+    for directory in (
+            "assets", "distribution", "examples", "ipm", "listing", "mapping",
+            "sample-data", "screenshots", "scripts", "smoke-test", "src"):
+        for path in sorted((ROOT / directory).rglob("*")):
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            if "target" in path.parts and path.name != SMOKE_JAR_NAME:
+                continue
+            relative = path.relative_to(ROOT).as_posix()
+            result.append((path, f"DataAIETLIRIS/{relative}"))
+    result.append((ROOT / "target" / JAR_NAME, f"DataAIETLIRIS/target/{JAR_NAME}"))
+    return result
+
+
+def create_marketplace_distribution() -> None:
+    package = REPOSITORY / "DataAIETLIRIS.zip"
+    with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for source, archive_name in marketplace_files():
+            if not source.is_file():
+                raise FileNotFoundError(f"Marketplace package file is missing: {source}")
+            archive.write(source, archive_name)
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
+    write_text_crlf(REPOSITORY / "DataAIETLIRIS.zip.sha256", f"{digest}  {package.name}")
 
 
 def normalize_text_files() -> None:
@@ -195,7 +270,8 @@ def main() -> None:
     normalize_text_files()
     create_distribution()
     create_checksums()
-    print("Generated IRIS licenses, marketplace assets, evaluation ZIP, and SHA-256 checksums.")
+    create_marketplace_distribution()
+    print("Generated IRIS licenses, marketplace assets, evaluation and marketplace ZIPs, and SHA-256 checksums.")
 
 
 if __name__ == "__main__":

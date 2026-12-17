@@ -39,6 +39,7 @@ public final class DataAiFunctionCatalog {
                 new Entry("Market scenario", "MarketFunctions.scenario", "Market", "Downside, base, and upside values"),
                 new Entry("Map readiness", "MapFunctions.readiness", "Geographic", "Missing, invalid, duplicate, and KML-ready coordinates"),
                 new Entry("Matrix balancing", "MatrixFunctions.balance", "Matrix", "Iterative row and column target balancing"),
+                new Entry("Matrix minimum-departure adjustment", "MatrixFunctions.minimumDepartureAdjustment", "Matrix", "DataAI off-diagonal adjustment with explicit Spark row and column ordinals"),
                 new Entry("Data dictionary", "InsightFunctions.dataDictionary", "Insight", "Detected roles and suggested uses"),
                 new Entry("Chart recommendations", "InsightFunctions.chartRecommendations", "Insight", "Schema-based chart choices and priorities"),
                 new Entry("Automated narratives", "InsightFunctions.narratives", "Insight", "Deterministic local explanations without an external service"),

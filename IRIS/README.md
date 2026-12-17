@@ -23,6 +23,7 @@ function is available to IRIS pipelines.
 | `listing/` | InterSystems Open Exchange listing copy and checklist |
 | `assets/`, `screenshots/` | Generated marketplace icon and fictional-data previews |
 | `scripts/` | Deterministic asset generation and offline validation |
+| `smoke-test/` | Runnable live JDBC, quality, persistence, and matrix verification |
 | `distribution/` | Generated evaluation ZIP; never publish it anonymously |
 
 ## 1. Runtime baseline
@@ -42,14 +43,16 @@ server/Java compatibility before production use.
 ## 2. Build and test
 
 ```powershell
-Set-Location C:\Projects\DataAI.Etl\spark
+Set-Location C:\Projects\DataAIETLevaluation\spark
 mvn clean verify
 ```
 
-The reactor creates:
+The reactor creates the adapter, its DataAI dependencies, and the runnable
+evaluation smoke test. The principal artifacts are:
 
 ```text
-C:\Projects\DataAI.Etl\IRIS\target\dataai-spark-iris-0.1.0-SNAPSHOT.jar
+C:\Projects\DataAIETLevaluation\IRIS\target\dataai-spark-iris-0.1.0-SNAPSHOT.jar
+C:\Projects\DataAIETLevaluation\IRIS\smoke-test\target\dataai-iris-evaluation-smoke-test-0.1.0-SNAPSHOT.jar
 ```
 
 `0.1.0-SNAPSHOT` is an evaluation/development version, not a production
@@ -182,12 +185,34 @@ metadata. See `examples/java/IrisMatrixBalancingExample.java`.
 2. Use an isolated IRIS namespace and non-production Spark cluster.
 3. Load only `sample-data/` or customer-approved non-production data.
 4. Grant a dedicated identity minimum source-read and output-write privileges.
-5. Run the pipeline example and inspect the six suggested result tables.
+5. Run `smoke-test/run-smoke-test.ps1` and require its PASS marker.
 6. Test representative analytical functions and matrix convergence.
 7. Measure JDBC partitioning, fetch size, batch size, and connection count.
 8. Complete security and suitability acceptance before commercial purchase.
 
-## 10. Open Exchange and IPM boundary
+## 10. Run the packaged live smoke test
+
+The controlled evaluation ZIP contains all required DataAI JARs, the compiled
+smoke-test application, its source, fictional setup SQL, result-verification
+SQL, and a credential-safe PowerShell runner. It intentionally does not bundle
+Java, Spark/Hadoop, IRIS, or the InterSystems JDBC driver.
+
+In a new isolated IRIS namespace, execute each statement in
+`smoke-test/setup-evaluation.sql`, then run:
+
+```powershell
+Set-Location .\smoke-test
+.\run-smoke-test.ps1 `
+  -IrisJdbcJar 'C:\InterSystems\IRIS\dev\java\lib\1.8\intersystems-jdbc-3.10.1.jar' `
+  -JdbcUrl 'jdbc:IRIS://localhost:1972/USER'
+```
+
+The script prompts securely for credentials. Success requires a zero exit code
+and `DATAAI_IRIS_SMOKE_TEST_PASS`. It verifies six source rows, four accepted
+rows, two rejected rows, two findings, persisted audit metadata, and four
+converged matrix cells. See `smoke-test/README.md`.
+
+## 11. Open Exchange and IPM boundary
 
 InterSystems Open Exchange is the discovery and approval channel. The listing
 must point to DataAI's controlled evaluation/commercial fulfillment page; do
@@ -199,7 +224,7 @@ IPM registry only after testing `module.xml` in the supported IRIS/IPM versions.
 
 See `listing/INTERSYSTEMS_OPEN_EXCHANGE_LISTING.md` and `ipm/README.md`.
 
-## 11. Generate and validate distribution assets
+## 12. Generate and validate distribution assets
 
 ```powershell
 python .\scripts\generate_iris_assets.py
@@ -207,9 +232,10 @@ python .\scripts\validate_iris_package.py
 ```
 
 The generated evaluation ZIP is for controlled delivery. Regenerate it after
-the final Maven build so it contains the adapter JAR and current checksums.
+the final Maven build so it contains every required DataAI JAR, the compiled
+smoke test, the package-content checksum manifest, and current outer checksums.
 
-## 12. Production gates
+## 13. Production gates
 
 - Replace `SNAPSHOT` with an immutable licensed version.
 - Test the exact Java, Spark, IRIS server, JDBC driver, namespace, and SQL

@@ -227,6 +227,45 @@ The balanced output includes original and balanced values, balancing
 coefficients, row/column targets, final totals, differences, and convergence
 metadata.
 
+`minimumDepartureAdjustment(...)` reproduces DataAI's post-balancing
+adjustment of the top-right and bottom-left matrix regions. It scales those
+regions so their adjusted-total difference equals the starting matrix's
+off-diagonal difference while preserving the product of the two balanced
+region totals. Cells in the other two regions are unchanged.
+
+Spark DataFrames have no intrinsic row order. The caller must therefore supply
+non-negative integral row and column ordinal fields and zero-based split
+boundaries. Use `balanceWithMinimumDeparture(...)` to balance and adjust in one
+call:
+
+```java
+MatrixBalanceResult adjusted = MatrixFunctions.balanceWithMinimumDeparture(
+        cells,
+        "region",
+        "category",
+        "value",
+        "region_index",
+        "category_index",
+        rowTargets,
+        columnTargets,
+        "target_total",
+        50,
+        0.001,
+        2,
+        3);
+```
+
+The row split assigns ordinals below `2` to the top matrix region; the column
+split assigns ordinals from `3` upward to the right region. The method rejects
+ambiguous ordinal mappings, negative or non-finite matrix values, invalid
+splits, and zero-region cases for which no finite multiplier exists. Because
+the adjustment occurs after proportional balancing, the returned convergence
+status and maximum error are recalculated from the final adjusted values.
+
+For matrices that are already balanced and contain `starting_value` and
+`balanced_value` columns, call `minimumDepartureAdjustment(...)` directly. It
+returns the same schema with only the selected balanced-value column replaced.
+
 ### Data dictionary, recommendations, alerts, and narratives
 
 | DataAI capability | Spark API |
@@ -316,8 +355,11 @@ runs an action or writes the result. Two APIs intentionally perform actions:
 
 - `AnalyticsFunctions.correlations(...)` calculates one Spark correlation for
   each requested field pair and builds a small result DataFrame on the driver.
-- `MatrixFunctions.balance(...)` evaluates convergence after each balancing
-  iteration.
+- `MatrixFunctions.balance(...)` and
+  `MatrixFunctions.balanceWithMinimumDeparture(...)` evaluate convergence
+  after each balancing iteration.
+- `MatrixFunctions.minimumDepartureAdjustment(...)` performs one bounded
+  aggregate action to calculate the four off-diagonal region totals.
 
 Keep correlation field lists bounded and configure matrix iterations and
 tolerance appropriate to the data size.

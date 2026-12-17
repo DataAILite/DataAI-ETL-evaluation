@@ -253,6 +253,23 @@ if (!balanced.converged()) {
     throw new IllegalStateException("Matrix controls did not converge");
 }</code></pre>
         <p>The balanced output includes original and balanced values, balancing coefficients, row/column targets, final totals, differences, and convergence metadata.</p>
+        <p><code>minimumDepartureAdjustment(...)</code> reproduces DataAI's post-balancing adjustment of the top-right and bottom-left regions. It makes their adjusted-total difference equal the starting matrix's off-diagonal difference, preserves the product of the two balanced region totals, and leaves the other two regions unchanged.</p>
+        <p>Spark DataFrames have no intrinsic row order. Supply non-negative integral row and column ordinal fields plus zero-based split boundaries. Use <code>balanceWithMinimumDeparture(...)</code> to balance and adjust in one call:</p>
+<pre><code>MatrixBalanceResult adjusted = MatrixFunctions.balanceWithMinimumDeparture(
+        cells,
+        "region",
+        "category",
+        "value",
+        "region_index",
+        "category_index",
+        rowTargets,
+        columnTargets,
+        "target_total",
+        50,
+        0.001,
+        2,
+        3);</code></pre>
+        <p>The method rejects ambiguous ordinal mappings, negative or non-finite values, invalid splits, and zero-region cases for which no finite multiplier exists. It recalculates convergence and maximum error from the final adjusted values. For an already balanced matrix, call <code>minimumDepartureAdjustment(...)</code> directly; it returns the same schema with only the chosen balanced-value column replaced.</p>
 
         <!-- Insights -->
         <h3 id="insights">Data dictionary, recommendations, alerts, and narratives</h3>
@@ -297,7 +314,8 @@ tableau.dashboardMetrics().write()
         <p>Most APIs return lazy Spark DataFrames. Spark executes them only when a caller runs an action or writes the result. Two APIs intentionally perform actions:</p>
         <ul>
             <li><code>AnalyticsFunctions.correlations(...)</code> calculates one Spark correlation for each requested field pair and builds a small result DataFrame on the driver.</li>
-            <li><code>MatrixFunctions.balance(...)</code> evaluates convergence after each balancing iteration.</li>
+            <li><code>MatrixFunctions.balance(...)</code> and <code>MatrixFunctions.balanceWithMinimumDeparture(...)</code> evaluate convergence after each balancing iteration.</li>
+            <li><code>MatrixFunctions.minimumDepartureAdjustment(...)</code> performs one bounded aggregate action to calculate the four off-diagonal region totals.</li>
         </ul>
         <p>Keep correlation field lists bounded and configure matrix iterations and tolerance appropriate to the data size.</p>
 

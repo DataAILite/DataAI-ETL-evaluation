@@ -13,6 +13,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = ROOT.parent
+VERSION = "0.1.0-SNAPSHOT"
+MODULES = (
+    "dataai-spark-api",
+    "dataai-spark-quality",
+    "dataai-spark-core",
+    "dataai-spark-functions",
+    "dataai-spark-cli",
+)
 YXI_NAME = "DataAI_ETL_Alteryx_2026_1_Evaluation.yxi"
 EVALUATION_NAME = "DataAI_ETL_Alteryx_Evaluation.zip"
 SUBMISSION_NAME = "DataAIETLAlteryx.zip"
@@ -53,6 +61,27 @@ def write_zip(source: Path, destination: Path, prefix: str = "") -> None:
 
 def copy_tree(source: Path, target: Path, ignore=None) -> None:
     shutil.copytree(source, target, dirs_exist_ok=True, ignore=ignore)
+
+
+def stage_runtime_jars() -> None:
+    lib = ROOT / "lib"
+    lib.mkdir(parents=True, exist_ok=True)
+    sources: dict[str, Path] = {}
+    for module in MODULES:
+        source = PROJECT_ROOT / "spark" / module / "target" / f"{module}-{VERSION}.jar"
+        if not source.is_file():
+            raise FileNotFoundError(f"Built Spark JAR is missing: {source}")
+        sources[module] = source
+        shutil.copy2(source, lib / source.name)
+
+    runtime = ROOT / "yxi-source" / "backends" / "ayx_plugins" / "runtime"
+    runtime.mkdir(parents=True, exist_ok=True)
+    cli_source = sources["dataai-spark-cli"]
+    shutil.copy2(cli_source, runtime / cli_source.name)
+
+    docs = ROOT / "docs"
+    docs.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(PROJECT_ROOT / "docs" / "FUNCTION_CATALOG.md", docs / "FUNCTION_CATALOG.md")
 
 
 def build_yxi(wheel_dir: Path) -> Path:
@@ -188,6 +217,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    stage_runtime_jars()
     yxi = build_yxi(args.wheel_dir.resolve())
     evaluation = build_evaluation(yxi)
     write_checksums(yxi, evaluation)

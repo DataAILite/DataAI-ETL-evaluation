@@ -430,6 +430,12 @@ def copy_distribution_licenses() -> None:
         if not source.is_file():
             raise RuntimeError(f"Required distribution license is missing: {source}")
         (ROOT / name).write_bytes(source.read_bytes())
+    docs = ROOT / "docs"
+    docs.mkdir(parents=True, exist_ok=True)
+    catalog = ROOT.parent / "docs" / "FUNCTION_CATALOG.md"
+    if not catalog.is_file():
+        raise RuntimeError(f"Required function catalog is missing: {catalog}")
+    (docs / "FUNCTION_CATALOG.md").write_bytes(catalog.read_bytes())
 
 
 def create_checksums() -> None:

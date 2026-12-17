@@ -416,8 +416,9 @@ it is not yet written to a catalog table.
 The optional Tableau module turns `DataAiResult` into stable, Tableau-friendly
 Spark DataFrames without adding a service or making automatic writes.
 It depends transitively on `dataai-spark-functions`, so all DataAI computation
-families—including matrix cross-tabs and iterative matrix balancing—are
-available from the same customer dependency.
+families—including matrix cross-tabs, iterative matrix balancing, and
+minimum-departure matrix adjustment—are available from the same customer
+dependency.
 
 Build it with the complete reactor, then add this dependency to the customer's
 Spark application:
@@ -507,6 +508,13 @@ All analytical results can be prepared with
 maximum-error, and convergence metadata. Complete setup, SQL, evaluation,
 Open Exchange/IPM, licensing, and production-gate instructions are in
 `IRIS/README.md`.
+
+The controlled IRIS evaluation ZIP also contains all DataAI dependency JARs
+and a compiled live test under `smoke-test/`. After loading its fictional SQL
+in an isolated IRIS namespace, run `run-smoke-test.ps1` with the path to the
+customer-supplied IRIS JDBC driver. A successful read, DataAI execution,
+explicit write, read-back verification, and matrix balance prints
+`DATAAI_IRIS_SMOKE_TEST_PASS`.
 
 ## 11. Troubleshooting
 

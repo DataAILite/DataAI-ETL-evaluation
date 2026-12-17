@@ -1,7 +1,7 @@
 # DataAI ETL Customer Installation Guide
 
-**Provider:** Yanbor LLC, provider of the DataAI product  
-**Guide date:** August 9, 2026  
+**Provider:** Yanbor LLC, provider of the DataAI product
+**Guide date:** August 9, 2026
 **Purpose:** Installation and first-use instructions for each DataAI ETL
 distribution format.
 
@@ -405,8 +405,8 @@ families and `Tableau\mapping\TABLEAU_OUTPUT_SCHEMA.md` for exact tables.
    identity.
 2. Obtain an InterSystems JDBC driver version approved for the exact IRIS
    server and Java 17. The DataAI package does not include this driver.
-3. Install the matching DataAI API, quality, core, functions, and
-   `dataai-spark-iris` adapter JARs in the customer's Spark job.
+3. Extract the controlled evaluation ZIP. Its `lib` folder contains the
+   matching DataAI API, quality, core, functions, and `dataai-spark-iris` JARs.
 4. Add the JDBC driver as a runtime dependency or cluster library. Confirm its
    license separately.
 5. Create `IrisJdbcOptions` with server, Superserver port, namespace, fetch and
@@ -420,7 +420,10 @@ families and `Tableau\mapping\TABLEAU_OUTPUT_SCHEMA.md` for exact tables.
 9. Choose the output table and save mode explicitly, then invoke the Spark JDBC
    writer. Prefer staging tables and an IRIS-controlled merge procedure for
    production.
-10. Validate reads, output row counts, permissions, retries, partial failures,
+10. For the first local check, execute `smoke-test/setup-evaluation.sql` in a
+    new evaluation namespace and run `smoke-test/run-smoke-test.ps1`. Require
+    `DATAAI_IRIS_SMOKE_TEST_PASS` before testing customer-selected data.
+11. Validate reads, output row counts, permissions, retries, partial failures,
     fetch/batch sizes, and maximum connection count.
 
 The optional `IRIS\ipm` package installs only free IRIS-native bootstrap

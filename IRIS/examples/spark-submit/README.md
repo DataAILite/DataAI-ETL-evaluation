@@ -27,3 +27,8 @@ spark-submit `
 In cluster deploy mode, configure secrets through the platform rather than
 driver-local environment variables. Confirm that executors can reach the IRIS
 Superserver port and that connection concurrency is approved.
+
+For the packaged local evaluation check, use
+`smoke-test/run-smoke-test.ps1`. It supplies the included DataAI dependency
+JARs, prompts securely for IRIS credentials, executes the compiled smoke-test
+application, and requires persisted pipeline and matrix results.

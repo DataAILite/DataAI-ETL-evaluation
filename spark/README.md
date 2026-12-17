@@ -70,8 +70,9 @@ DataAiResult result = DataAiPipeline
 Add `com.dataai:dataai-spark-functions:0.1.0-SNAPSHOT` to embed the complete
 function library. It includes grouped statistics, pivot, variance, ranking,
 correlation, regression, time series, outliers, drift, Pareto, cohort, funnel,
-KPI, market models, map readiness, matrix balancing, data dictionary, chart
-recommendations, alerts, and local narratives.
+KPI, market models, map readiness, matrix balancing, minimum-departure matrix
+adjustment, data dictionary, chart recommendations, alerts, and local
+narratives.
 
 ## CLI
 

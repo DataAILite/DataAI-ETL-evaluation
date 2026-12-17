@@ -30,7 +30,8 @@ DataAI ETL is proprietary, source-available evaluation software from Yanbor LLC,
   SQL/Databricks connection examples, and Exchange submission assets.
 - `IRIS/` contains the optional InterSystems IRIS JDBC adapter, complete
   function-output contracts, fictional evaluation data, Open Exchange listing
-  assets, and a free IRIS-native IPM bootstrap module.
+  assets, a runnable live evaluation smoke test, and a free IRIS-native IPM
+  bootstrap module.
 - `examples/` contains platform-specific examples.
 
 The initial Spark vertical slice normalizes data, profiles fields, evaluates
@@ -52,7 +53,10 @@ does not add a DataAI service or make the core modules depend on Tableau.
 For InterSystems IRIS, start with [IRIS/README.md](IRIS/README.md). The adapter
 uses Spark's standard JDBC integration, keeps credentials and persistence under
 customer control, and includes every DataAI function through the functions
-artifact, including matrix balancing.
+artifact, including matrix balancing and minimum-departure adjustment. Its
+controlled evaluation ZIP includes
+all DataAI dependency JARs plus a credential-safe read/write smoke-test runner;
+Spark and the customer-approved IRIS JDBC driver remain external prerequisites.
 
 For Databricks Marketplace, start with
 [Databricks/README.md](Databricks/README.md). The package uses Unity Catalog
@@ -62,8 +66,8 @@ embedded Spark libraries inside customer-selected compute.
 For .NET and private NuGet-feed distribution, start with
 [NuGet/README.md](NuGet/README.md). The helper builds customer-controlled
 `spark-submit` commands and JSON quality-job configuration; the runtime package
-supplies the verified Spark JARs and includes matrix balancing in its function
-catalog.
+supplies the verified Spark JARs and includes matrix balancing and
+minimum-departure adjustment in its function catalog.
 
 Marketplace submission kits are packaged as root-level `SparkETL.zip` for the
 Spark libraries, `DataAIETLDatabricks.zip` for Databricks Marketplace,
